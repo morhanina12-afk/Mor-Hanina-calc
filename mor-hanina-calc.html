@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>חישוב ברזל ובטון - מור חנינה</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --orange: #e8700a;
+  --orange-dark: #c85e00;
+  --orange-light: #f59e0b;
+  --bg: #0d0f14;
+  --card: #151820;
+  --card2: #1a1e2a;
+  --border: #252a38;
+  --text: #e0e0d8;
+  --muted: #555;
+  --green: #4ade80;
+  --blue: #60a5fa;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:'Heebo',sans-serif; direction:rtl; min-height:100vh; }
+
+header {
+  background: linear-gradient(135deg,#111420,#0d0f14);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 20px;
+  display: flex; align-items: center; gap: 14px;
+  position: sticky; top:0; z-index:100;
+}
+.logo-icon {
+  width:44px; height:44px;
+  background: linear-gradient(135deg,var(--orange),var(--orange-dark));
+  border-radius:12px; display:flex; align-items:center; justify-content:center;
+  font-size:20px; flex-shrink:0; box-shadow:0 4px 16px rgba(232,112,10,0.3);
+}
+.logo-text h1 { font-size:16px; font-weight:800; color:#fff; line-height:1.1; }
+.logo-text h1 span { color:var(--orange); }
+.logo-text p { font-size:10px; color:var(--muted); letter-spacing:1px; margin-top:1px; }
+
+main { padding:18px; max-width:1100px; margin:0 auto; }
+
+.upload-zone {
+  border:2px dashed var(--border); border-radius:16px; padding:36px 20px;
+  text-align:center; cursor:pointer; transition:all 0.2s;
+  background:var(--card); margin-bottom:18px;
+}
+.upload-zone:hover, .upload-zone.drag { border-color:var(--orange); background:#1a1408; }
+.upload-zone input { display:none; }
+.upload-icon { font-size:40px; margin-bottom:12px; }
+.upload-title { font-size:16px; font-weight:700; color:#fff; margin-bottom:6px; }
+.upload-sub { font-size:13px; color:var(--muted); }
+.upload-formats { display:flex; gap:8px; justify-content:center; margin-top:14px; }
+.fmt-tag { background:var(--card2); border:1px solid var(--border); border-radius:6px; padding:4px 10px; font-size:11px; color:var(--muted); letter-spacing:1px; }
+
+.loading-bar { display:none; background:var(--card); border-radius:16px; padding:28px; text-align:center; margin-bottom:18px; border:1px solid var(--border); }
+.loading-bar.show { display:block; }
+.spinner { width:40px; height:40px; border:3px solid var(--border); border-top-color:var(--orange); border-radius:50%; animation:spin 0.8s linear infinite; margin:0 auto 14px; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.loading-step { font-size:13px; color:var(--muted); margin-top:8px; }
+.loading-step span { color:var(--orange); }
+
+.error-box { display:none; background:#1f0f0f; border:1px solid #7f1d1d; border-radius:12px; padding:14px 18px; color:#fca5a5; font-size:14px; margin-bottom:16px; }
+.error-box.show { display:block; }
+
+.results { display:none; }
+.results.show { display:block; }
+
+.reset-btn { background:var(--card2); border:1px solid var(--border); color:var(--muted); padding:9px 18px; border-radius:10px; cursor:pointer; font-size:13px; font-family:inherit; margin-bottom:16px; transition:all 0.2s; }
+.reset-btn:hover { border-color:var(--orange); color:var(--orange); }
+
+.results-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+@media(max-width:680px){ .results-grid { grid-template-columns:1fr; } }
+
+.card { background:var(--card); border-radius:14px; border:1px solid var(--border); overflow:hidden; }
+.card-header { padding:11px 16px; border-bottom:1px solid var(--border); font-size:13px; font-weight:600; color:#fff; display:flex; align-items:center; gap:8px; }
+.dot { width:8px; height:8px; border-radius:50%; background:var(--orange); box-shadow:0 0 8px var(--orange); flex-shrink:0; }
+.dot-blue { background:var(--blue); box-shadow:0 0 8px var(--blue); }
+
+.preview-img { width:100%; max-height:300px; object-fit:contain; background:#0a0c10; display:block; }
+.preview-label { padding:8px 16px; font-size:11px; color:var(--muted); text-align:center; }
+.pdf-placeholder { display:flex; flex-direction:column; align-items:center; justify-content:center; height:200px; background:#0a0c10; gap:10px; }
+.pdf-placeholder span:first-child { font-size:48px; }
+.pdf-placeholder span:last-child { font-size:13px; color:var(--muted); }
+
+.totals-grid { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--border); }
+.total-block { background:var(--card); padding:18px; text-align:center; }
+.total-value { font-size:34px; font-weight:900; line-height:1; margin-bottom:3px; }
+.total-unit { font-size:13px; font-weight:600; margin-bottom:3px; }
+.total-label { font-size:11px; color:var(--muted); }
+.c-orange { color:var(--orange); }
+.c-blue { color:var(--blue); }
+
+.table-wrap { background:var(--card); border-radius:14px; border:1px solid var(--border); overflow:hidden; margin-bottom:14px; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+thead tr { background:#10131c; }
+th { padding:9px 12px; text-align:right; color:var(--muted); font-weight:500; font-size:11px; white-space:nowrap; }
+td { padding:8px 12px; }
+tbody tr { border-top:1px solid var(--border); }
+tbody tr:nth-child(even) { background:#12151f; }
+.diam-badge { background:var(--orange); color:#fff; border-radius:5px; padding:2px 7px; font-weight:700; font-size:11px; display:inline-block; }
+.kg-val { color:var(--orange); font-weight:600; }
+.concrete-val { color:var(--blue); font-weight:600; }
+tfoot tr { background:#10131c; border-top:2px solid var(--border); }
+tfoot td { font-weight:700; font-size:13px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">⚙️</div>
+  <div class="logo-text">
+    <h1>חישוב ברזל ובטון — <span>מור חנינה</span></h1>
+    <p>STEEL &amp; CONCRETE CALCULATOR · MOR HANINA</p>
+  </div>
+</header>
+
+<main>
+
+  <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+    <input type="file" id="fileInput" accept="image/*,.pdf" onchange="handleFile(event)">
+    <div class="upload-icon">📐</div>
+    <div class="upload-title">העלה תוכנית CAD</div>
+    <div class="upload-sub">תמונה או PDF של תוכנית הברזל עם מידות</div>
+    <div class="upload-formats">
+      <span class="fmt-tag">JPG</span>
+      <span class="fmt-tag">PNG</span>
+      <span class="fmt-tag">PDF</span>
+    </div>
+  </div>
+
+  <div class="loading-bar" id="loadingBar">
+    <div class="spinner"></div>
+    <div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:4px">ה-AI מנתח את התוכנית...</div>
+    <div class="loading-step" id="loadingStep"><span>מזהה ברזלים וקוטרים</span></div>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="results" id="results">
+    <button class="reset-btn" onclick="resetApp()">← העלה תוכנית חדשה</button>
+
+    <div class="results-grid">
+
+      <!-- Preview -->
+      <div class="card">
+        <div class="card-header"><div class="dot"></div> תוכנית שהועלתה</div>
+        <div id="previewArea"></div>
+        <div class="preview-label" id="previewLabel"></div>
+      </div>
+
+      <!-- Totals -->
+      <div class="card">
+        <div class="card-header"><div class="dot"></div> סיכום חישוב</div>
+        <div class="totals-grid">
+          <div class="total-block">
+            <div class="total-value c-orange" id="totalTon">0.000</div>
+            <div class="total-unit c-orange">טון</div>
+            <div class="total-label">סה"כ ברזל</div>
+          </div>
+          <div class="total-block">
+            <div class="total-value c-orange" style="font-size:26px" id="totalKg">0</div>
+            <div class="total-unit c-orange">ק"ג</div>
+            <div class="total-label">משקל ברזל</div>
+          </div>
+          <div class="total-block">
+            <div class="total-value c-blue" id="totalConcrete">0.000</div>
+            <div class="total-unit c-blue">מ"ק</div>
+            <div class="total-label">סה"כ בטון</div>
+          </div>
+          <div class="total-block">
+            <div class="total-value c-blue" style="font-size:26px" id="totalLiter">0</div>
+            <div class="total-unit c-blue">ליטר</div>
+            <div class="total-label">נפח בטון</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Steel Table -->
+    <div class="table-wrap" id="steelWrap">
+      <div class="card-header"><div class="dot"></div> פירוט ברזל</div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>אלמנט</th><th>קוטר</th><th>אורך מ'</th><th>כמות</th><th>מ"ג/מ'</th><th>סה"כ ק"ג</th>
+            </tr>
+          </thead>
+          <tbody id="steelBody"></tbody>
+          <tfoot id="steelFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- Concrete Table -->
+    <div class="table-wrap" id="concreteWrap">
+      <div class="card-header"><div class="dot dot-blue"></div> פירוט בטון</div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>אלמנט</th><th>אורך מ'</th><th>רוחב מ'</th><th>גובה/עובי מ'</th><th>כמות</th><th>נפח מ"ק</th>
+            </tr>
+          </thead>
+          <tbody id="concreteBody"></tbody>
+          <tfoot id="concreteFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+const WEIGHTS = {6:0.222,8:0.395,10:0.617,12:0.888,14:1.21,16:1.58,18:2.00,20:2.47,22:2.98,25:3.85,28:4.83,32:6.31};
+
+const zone = document.getElementById('uploadZone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag'); if(e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]); });
+
+function handleFile(e) { if(e.target.files[0]) processFile(e.target.files[0]); }
+
+function resetApp() {
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('uploadZone').style.display = 'block';
+  document.getElementById('errorBox').classList.remove('show');
+  document.getElementById('fileInput').value = '';
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorBox');
+  el.textContent = '⚠️ ' + msg;
+  el.classList.add('show');
+  document.getElementById('loadingBar').classList.remove('show');
+  document.getElementById('uploadZone').style.display = 'block';
+}
+
+async function processFile(file) {
+  document.getElementById('uploadZone').style.display = 'none';
+  document.getElementById('loadingBar').classList.add('show');
+  document.getElementById('errorBox').classList.remove('show');
+  document.getElementById('results').classList.remove('show');
+
+  const steps = ['מזהה ברזלים וקוטרים...','מחשב אורכים וכמויות...','מנתח מידות לבטון...','מסכם תוצאות...'];
+  let si = 0;
+  const stepEl = document.getElementById('loadingStep');
+  const timer = setInterval(() => { si=(si+1)%steps.length; stepEl.innerHTML=`<span>${steps[si]}</span>`; }, 1600);
+
+  try {
+    const isPdf = file.type === 'application/pdf';
+
+    // Preview
+    const previewArea = document.getElementById('previewArea');
+    if (!isPdf) {
+      const url = URL.createObjectURL(file);
+      previewArea.innerHTML = `<img class="preview-img" src="${url}" alt="תוכנית">`;
+    } else {
+      previewArea.innerHTML = `<div class="pdf-placeholder"><span>📄</span><span>${file.name}</span></div>`;
+    }
+    document.getElementById('previewLabel').textContent = file.name;
+
+    // Base64
+    const base64 = await new Promise((res,rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result.split(',')[1]);
+      r.onerror = () => rej(new Error('שגיאה'));
+      r.readAsDataURL(file);
+    });
+
+    const mediaType = isPdf ? 'application/pdf' : (file.type || 'image/jpeg');
+    const contentBlock = isPdf
+      ? {type:'document', source:{type:'base64', media_type:'application/pdf', data:base64}}
+      : {type:'image', source:{type:'base64', media_type:mediaType, data:base64}};
+
+    const prompt = `אתה מומחה לקריאת תוכניות קונסטרוקציה בישראל.
+
+נתח את התוכנית וחלץ:
+
+1. ברזל: לכל אלמנט - שם, קוטר (מ"מ), אורך (מ'), כמות יחידות
+   סימון NΦD = N ברזלים קוטר D מ"מ
+   סימון ΦD@S = ברזל קוטר D מ"מ כל S ס"מ (חשב כמות לפי אורך האלמנט)
+
+2. בטון: לכל אלמנט - שם, אורך (מ'), רוחב (מ'), גובה/עובי (מ'), כמות
+   כל המידות בתוכנית בס"מ - חלק ב-100 למטרים
+
+החזר JSON בלבד ללא טקסט נוסף:
+{"steel":[{"element":"שם","diameter":16,"length":2.5,"quantity":20}],"concrete":[{"element":"שם","length":1.2,"width":1.2,"height":0.5,"quantity":1}]}`;
+
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        messages:[{role:'user', content:[contentBlock, {type:'text', text:prompt}]}]
+      })
+    });
+
+    const data = await response.json();
+    if(data.error) throw new Error(data.error.message);
+    const text = data.content.map(i=>i.text||'').join('');
+    const clean = text.replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(clean);
+
+    clearInterval(timer);
+    document.getElementById('loadingBar').classList.remove('show');
+    renderResults(parsed);
+
+  } catch(e) {
+    clearInterval(timer);
+    showError('שגיאה בניתוח התוכנית. נסה תמונה ברורה יותר.');
+  }
+}
+
+function renderResults(data) {
+  const steel = data.steel || [];
+  const concrete = data.concrete || [];
+
+  // Steel
+  let steelKgTotal = 0;
+  const steelBody = document.getElementById('steelBody');
+  steelBody.innerHTML = '';
+  steel.forEach(row => {
+    const w = WEIGHTS[row.diameter] || (row.diameter * row.diameter * 0.00617);
+    const kg = w * row.length * row.quantity;
+    steelKgTotal += kg;
+    steelBody.insertAdjacentHTML('beforeend', `
+      <tr>
+        <td>${row.element}</td>
+        <td><span class="diam-badge">∅${row.diameter}</span></td>
+        <td>${row.length}</td>
+        <td>${row.quantity}</td>
+        <td style="color:var(--muted)">${w.toFixed(3)}</td>
+        <td class="kg-val">${kg.toFixed(1)}</td>
+      </tr>`);
+  });
+  document.getElementById('steelFoot').innerHTML = `<tr><td colspan="5" style="color:var(--muted)">סה"כ</td><td class="kg-val">${steelKgTotal.toFixed(1)} ק"ג</td></tr>`;
+
+  // Concrete
+  let concM3 = 0;
+  const concreteBody = document.getElementById('concreteBody');
+  concreteBody.innerHTML = '';
+  concrete.forEach(row => {
+    const vol = row.length * row.width * row.height * (row.quantity || 1);
+    concM3 += vol;
+    concreteBody.insertAdjacentHTML('beforeend', `
+      <tr>
+        <td>${row.element}</td>
+        <td>${row.length}</td>
+        <td>${row.width}</td>
+        <td>${row.height}</td>
+        <td>${row.quantity||1}</td>
+        <td class="concrete-val">${vol.toFixed(3)}</td>
+      </tr>`);
+  });
+  document.getElementById('concreteFoot').innerHTML = `<tr><td colspan="5" style="color:var(--muted)">סה"כ</td><td class="concrete-val">${concM3.toFixed(3)} מ"ק</td></tr>`;
+
+  // Totals
+  document.getElementById('totalTon').textContent = (steelKgTotal/1000).toFixed(3);
+  document.getElementById('totalKg').textContent = steelKgTotal.toFixed(0);
+  document.getElementById('totalConcrete').textContent = concM3.toFixed(3);
+  document.getElementById('totalLiter').textContent = (concM3*1000).toFixed(0);
+
+  if(!steel.length) document.getElementById('steelWrap').style.display='none';
+  if(!concrete.length) document.getElementById('concreteWrap').style.display='none';
+
+  document.getElementById('results').classList.add('show');
+}
+</script>
+</body>
+</html>
